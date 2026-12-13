@@ -1,12 +1,13 @@
 import express from 'express';
+import compression from 'compression';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { q, tx, migrate } from './db.js';
+import { q, tx } from './db.js';
 import { hashPassword, verifyPassword } from './passwords.js';
 
-const PORT = Number(process.env.PORT) || 3000;
+const IS_PROD = process.env.NODE_ENV === 'production';
 const SESSION_DAYS = 30;
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,9 +16,53 @@ const TIME_ZONE = process.env.APP_TIMEZONE || 'Africa/Addis_Ababa';
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
-const app = express();
-app.set('trust proxy', 1);
-app.use(express.json({ limit: '1mb' }));
+export const app = express();
+app.disable('x-powered-by');
+// Behind one reverse proxy (Render, Railway, Fly, nginx…): trust its X-Forwarded-* headers.
+app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
+app.use(compression());
+
+// Security headers.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  if (IS_PROD) {
+    res.setHeader('Content-Security-Policy', CSP);
+    if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  }
+  next();
+});
+
+app.get('/api/health', async (req, res) => {
+  await q('SELECT 1');
+  res.json({ ok: true });
+});
+
+// Changes must come from this site: reject cross-site requests (defence in depth on top of SameSite cookies).
+app.use('/api', (req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  const origin = req.headers.origin;
+  if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: 'Cross-site request blocked' });
+  next();
+});
+app.use(express.json({ limit: '100kb' }));
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
 
 // ---------- helpers ----------
 class HttpError extends Error {
@@ -39,20 +84,28 @@ function parseCookies(header = '') {
   const out = {};
   for (const part of header.split(';')) {
     const i = part.indexOf('=');
-    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    if (i <= 0) continue;
+    try {
+      out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    } catch {
+      /* ignore malformed cookie */
+    }
   }
   return out;
 }
+
+// The database keeps only a hash of each session token, so a leaked database can't be used to sign in.
+const tokenHash = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
 async function startSession(req, res, userId) {
   const token = crypto.randomBytes(32).toString('hex');
   const maxAge = SESSION_DAYS * 24 * 3600;
   await q(`INSERT INTO sessions (token, user_id, expires_at) VALUES ($1, $2, now() + make_interval(secs => $3))`, [
-    token,
+    tokenHash(token),
     userId,
     maxAge,
   ]);
-  const secure = req.secure ? '; Secure' : '';
+  const secure = req.secure || IS_PROD ? '; Secure' : '';
   res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`);
 }
 
@@ -78,8 +131,9 @@ const intId = (v) => {
 
 // ---------- auth ----------
 app.use('/api', async (req, res, next) => {
-  const token = parseCookies(req.headers.cookie).sid;
-  if (token) {
+  const raw = parseCookies(req.headers.cookie).sid;
+  if (raw && /^[0-9a-f]{64}$/.test(raw)) {
+    const token = tokenHash(raw);
     const { rows } = await q(
       `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = $1 AND s.expires_at > now()`,
       [token]
@@ -120,12 +174,32 @@ app.post('/api/setup', async (req, res) => {
   res.json({ user: publicUser(user) });
 });
 
+// Brute-force protection: after 10 failed sign-ins for one username from one address, wait 15 minutes.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILS = 10;
+const loginFails = new Map(); // key -> { n, until }
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of loginFails) if (v.until < now) loginFails.delete(k);
+}, LOGIN_WINDOW_MS).unref();
+
 app.post('/api/login', async (req, res) => {
   const username = str(req.body.username, { required: true, name: 'የተጠቃሚ ስም' });
   const password = typeof req.body.password === 'string' ? req.body.password : '';
+  const key = `${req.ip}|${username.toLowerCase()}`;
+  const entry = loginFails.get(key);
+  if (entry && entry.n >= LOGIN_MAX_FAILS && entry.until > Date.now()) {
+    const mins = Math.ceil((entry.until - Date.now()) / 60000);
+    fail(429, `ብዙ ጊዜ ተሳስተዋል። ከ${mins} ደቂቃ በኋላ እንደገና ይሞክሩ።`);
+  }
   const { rows } = await q('SELECT * FROM users WHERE lower(username) = lower($1)', [username]);
   const user = rows[0];
-  if (!user || !verifyPassword(password, user.password_hash)) fail(401, 'የተጠቃሚ ስም ወይም የይለፍ ቃል ተሳስቷል');
+  if (!verifyPassword(password, user?.password_hash)) {
+    const n = entry && entry.until > Date.now() ? entry.n + 1 : 1;
+    loginFails.set(key, { n, until: Date.now() + LOGIN_WINDOW_MS });
+    fail(401, 'የተጠቃሚ ስም ወይም የይለፍ ቃል ተሳስቷል');
+  }
+  loginFails.delete(key);
   await q('DELETE FROM sessions WHERE expires_at < now()');
   await startSession(req, res, user.id);
   res.json({ user: publicUser(user) });
@@ -390,8 +464,13 @@ app.get('/api/dashboard', requireAuth, async (req, res) => {
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 if (fs.existsSync(DIST)) {
-  app.use(express.static(DIST));
-  app.use((req, res, next) => (req.method === 'GET' ? res.sendFile(path.join(DIST, 'index.html')) : next()));
+  app.use('/assets', express.static(path.join(DIST, 'assets'), { immutable: true, maxAge: '1y' }));
+  app.use(express.static(DIST, { index: false, maxAge: '1h' }));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET') return next();
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(DIST, 'index.html'));
+  });
 }
 
 app.use((err, req, res, next) => {
@@ -401,5 +480,3 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'የአገልጋይ ስህተት ተፈጥሯል' });
 });
 
-await migrate();
-app.listen(PORT, () => console.log(`API ready on http://localhost:${PORT}`));
