@@ -18,20 +18,19 @@ export default function Dashboard() {
   return (
     <>
       <section className="hero">
-        <img src="/logo.png" alt="" className="hero-watermark" />
         <div className="hero-inner">
           <div>
             <div className="hero-greet">እንኳን ደህና መጡ፣ {user.full_name}</div>
             <div className="hero-date">{formatEth(today, { weekday: true })}</div>
             <div className="hero-greg">{formatGreg(today)}</div>
-            <Link to="/attendance" className="btn btn-gold">
+            <Link to="/attendance" className="btn btn-primary">
               {todaySession ? 'የዛሬውን ክትትል ይቀጥሉ' : 'የዛሬውን ክትትል ይጀምሩ'}
               <ArrowRight size={18} />
             </Link>
           </div>
           {todaySession && data && (
             <div className="hero-today">
-              <Ring value={todaySession.present + todaySession.late} total={data.members.total} color="#f2bd45" size={70} />
+              <Ring value={todaySession.present + todaySession.late} total={data.members.total} color="var(--brand)" size={56} />
               <div>
                 <div className="hero-today-label">የዛሬ ተገኝነት</div>
                 <div className="hero-today-value num">

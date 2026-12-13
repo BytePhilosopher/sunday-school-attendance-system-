@@ -28,10 +28,10 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <NavLink to="/" className="side-brand">
+        <NavLink to="/" className="side-brand" title={SCHOOL}>
           <Logo />
           <div>
-            <div className="side-brand-title">{SCHOOL}</div>
+            <div className="side-brand-title">{SCHOOL_SHORT}</div>
             <div className="side-brand-sub">{FORM_TITLE}</div>
           </div>
         </NavLink>
@@ -44,7 +44,6 @@ export default function Layout() {
           ))}
         </nav>
         <div className="side-foot">
-          <div className="tibeb" />
           <div className="user-chip">
             <Avatar name={user.full_name} size="sm" />
             <div style={{ flex: 1, minWidth: 0 }}>

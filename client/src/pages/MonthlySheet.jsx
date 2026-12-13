@@ -131,7 +131,6 @@ export default function MonthlySheet() {
             <p>{periodLabel}</p>
           </div>
         </div>
-        <div className="tibeb" />
 
         {!sheet ? (
           <div style={{ display: 'grid', gap: 8 }}>

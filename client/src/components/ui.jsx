@@ -73,20 +73,20 @@ export function Skeleton({ h = 16, w = '100%', style }) {
 }
 
 export function Ring({ value, total, color = 'var(--present)', size = 76 }) {
-  const r = (size - 10) / 2;
+  const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   const frac = total ? value / total : 0;
   return (
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth="8" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth="6" />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
           stroke={color}
-          strokeWidth="8"
+          strokeWidth="6"
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - frac)}

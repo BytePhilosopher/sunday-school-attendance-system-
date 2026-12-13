@@ -49,6 +49,13 @@ Requires **Node.js 22.12 or newer**.
 
 The first visit asks you to create the administrator account.
 
+**Coming from the old SQLite version?** Copy `data/attendance.db` into Neon once (users keep
+their passwords; everyone just signs in again):
+
+```bash
+npm run import-sqlite                 # add -- --force to overwrite existing Neon data
+```
+
 | Env var        | Purpose                                   |
 |----------------|-------------------------------------------|
 | `DATABASE_URL` | Neon (or any PostgreSQL) connection string |

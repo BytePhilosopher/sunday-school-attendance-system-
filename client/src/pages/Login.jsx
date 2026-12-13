@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight } from 'lucide-react';
 import { api } from '../lib/api.js';
-import { FORM_TITLE, SCHOOL } from '../lib/constants.js';
+import { SCHOOL } from '../lib/constants.js';
 import { Logo } from '../components/ui.jsx';
 
 export default function Login({ onLogin }) {
@@ -32,12 +32,6 @@ export default function Login({ onLogin }) {
 
   return (
     <div className="login">
-      <section className="login-art">
-        <Logo />
-        <h1>{SCHOOL}</h1>
-        <p>{FORM_TITLE} · ከ1983 ዓ.ም ጀምሮ</p>
-      </section>
-
       <section className="login-form-side">
         {needsSetup !== null && (
           <form className="login-form" onSubmit={submit}>

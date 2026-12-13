@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { q, tx, migrate } from './db.js';
+import { hashPassword, verifyPassword } from './passwords.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const SESSION_DAYS = 30;
@@ -26,14 +27,6 @@ const fail = (status, message) => {
   throw new HttpError(status, message);
 };
 
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
-}
-function verifyPassword(password, stored) {
-  const [salt, hash] = stored.split(':');
-  return crypto.timingSafeEqual(crypto.scryptSync(password, salt, 64), Buffer.from(hash, 'hex'));
-}
 function checkPassword(p) {
   if (typeof p !== 'string' || p.length < 6) fail(400, 'የይለፍ ቃል ቢያንስ 6 ፊደል መሆን አለበት');
   return p;
