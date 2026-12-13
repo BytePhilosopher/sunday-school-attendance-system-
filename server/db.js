@@ -13,7 +13,13 @@ export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   max: 5,
   idleTimeoutMillis: 30_000,
+  // Neon may need a few seconds to wake a suspended compute.
+  connectionTimeoutMillis: 15_000,
 });
+
+// Neon closes idle connections (e.g. when the compute scales to zero). Without this
+// handler, that error on an idle client would crash the whole server.
+pool.on('error', (err) => console.warn('Postgres idle client error:', err.message));
 
 export const q = (text, params) => pool.query(text, params);
 
