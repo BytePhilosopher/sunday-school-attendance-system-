@@ -55,7 +55,15 @@ app.get('/api/health', async (req, res) => {
 app.use('/api', (req, res, next) => {
   if (req.method === 'GET' || req.method === 'HEAD') return next();
   const origin = req.headers.origin;
-  if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: 'Cross-site request blocked' });
+  if (!origin) return next(); // same-origin requests from older browsers, curl, scripts
+  const host = req.get('x-forwarded-host') || req.headers.host;
+  let originHost = null;
+  try {
+    originHost = new URL(origin).host;
+  } catch {
+    /* "null" or malformed */
+  }
+  if (originHost !== host) return res.status(403).json({ error: 'Cross-site request blocked' });
   next();
 });
 app.use(express.json({ limit: '100kb' }));
@@ -105,7 +113,7 @@ async function startSession(req, res, userId) {
     userId,
     maxAge,
   ]);
-  const secure = req.secure || IS_PROD ? '; Secure' : '';
+  const secure = req.secure ? '; Secure' : ''; // HTTPS (directly or via the proxy)
   res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAge}${secure}`);
 }
 

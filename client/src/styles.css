@@ -443,6 +443,10 @@ table.sheet { border-collapse: separate; border-spacing: 0; font-size: 13px; wid
 .login-mobile-logo .logo-ring { width: 64px; height: 64px; }
 .login-mobile-logo div { font-weight: 600; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
 
+.crash { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+.crash h1 { font-size: 22px; }
+.crash p { margin: 0 0 8px; color: var(--muted); max-width: 420px; }
+
 .splash { min-height: 100vh; display: grid; place-items: center; }
 .splash .logo-ring { width: 64px; height: 64px; animation: breathe 1.6s ease-in-out infinite; }
 @keyframes breathe { 50% { opacity: 0.5; } }

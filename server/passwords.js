@@ -10,8 +10,9 @@ export function hashPassword(password) {
 const DUMMY = hashPassword(crypto.randomBytes(16).toString('hex'));
 
 export function verifyPassword(password, stored) {
-  const [salt, hash] = (typeof stored === 'string' && stored.includes(':') ? stored : DUMMY).split(':');
+  const valid = typeof stored === 'string' && stored.includes(':');
+  const [salt, hash] = (valid ? stored : DUMMY).split(':');
   const expected = Buffer.from(hash, 'hex');
   const actual = crypto.scryptSync(String(password), salt, 64);
-  return stored !== undefined && expected.length === actual.length && crypto.timingSafeEqual(actual, expected);
+  return valid && expected.length === actual.length && crypto.timingSafeEqual(actual, expected);
 }

@@ -7,9 +7,10 @@
   "scripts": {
     "dev": "concurrently -k -n api,web -c cyan,magenta \"node --watch --env-file-if-exists=.env server/index.js\" \"vite\"",
     "build": "vite build",
-    "start": "node --env-file-if-exists=.env server/index.js",
+    "start": "NODE_ENV=production node --env-file-if-exists=.env server/index.js",
     "import-sqlite": "node --no-warnings=ExperimentalWarning --env-file-if-exists=.env server/import-sqlite.js",
-    "reset-password": "node --env-file-if-exists=.env server/reset-password.js"
+    "reset-password": "node --env-file-if-exists=.env server/reset-password.js",
+    "test": "node --test \"server/**/*.test.js\""
   },
   "engines": {
     "node": ">=22.9.0"

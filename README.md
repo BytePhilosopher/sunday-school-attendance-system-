@@ -63,20 +63,65 @@ npm run import-sqlite                 # add -- --force to overwrite existing Neo
 
 ## Deploying
 
-The app is one Node service: `npm run build` produces `dist/`, and `npm start` serves both
-the API and the React app. It runs on any Node host (Render, Railway, Fly.io, a VPS) with
-`DATABASE_URL` set. Neon handles backups and point-in-time restore.
+The app is one Node service: `npm run build` produces `dist/`, and `npm start` serves both the
+API and the web app. Database tables are created/updated automatically on start.
+
+**Render / Railway (no Docker needed)**
+
+| Setting        | Value                         |
+|----------------|-------------------------------|
+| Build command  | `npm ci && npm run build`     |
+| Start command  | `npm start`                   |
+| Health check   | `/api/health`                 |
+| Env vars       | `DATABASE_URL` (your Neon pooled string) |
+
+**Docker (Fly.io, a VPS, …)**
+
+```bash
+docker build -t attendance .
+docker run -p 3000:3000 -e DATABASE_URL="postgresql://…" attendance
+```
+
+Serve it over **HTTPS** (every host above does this for you): sign-in cookies are marked
+`Secure` automatically when the request arrives over HTTPS.
+
+What's built in for production: security headers (CSP, clickjacking and MIME-sniffing
+protection, HSTS on HTTPS), cross-site request blocking, sign-in rate limiting, session tokens
+stored only as hashes, gzip compression, long-lived caching of built assets, a health check,
+and graceful shutdown on redeploy. Neon handles backups and point-in-time restore.
+
+## Tests
+
+`npm test` runs the API tests against a **throwaway** PostgreSQL database, which it wipes first
+(its name must contain `test`, so it can't be pointed at your real data by accident):
+
+```bash
+createdb attendance_test
+TEST_DATABASE_URL=postgresql://postgres@localhost:5432/attendance_test npm test
+```
+
+## Admin commands
+
+```bash
+npm run reset-password -- <username>   # forgotten password
+npm run import-sqlite                  # one-time copy from the old SQLite version
+```
 
 ## Structure
 
 ```
 server/
-  index.js           Express API (auth, members, attendance, dashboard)
-  db.js              Postgres pool, schema, first-run seeding
+  index.js           Entry point: migrate, listen, graceful shutdown
+  app.js             Express API (auth, members, attendance, dashboard) + security
+  app.test.js        API tests (npm test)
+  db.js              Postgres pool, schema/migrations, first-run seeding
+  passwords.js       Password hashing (scrypt)
+  reset-password.js  `npm run reset-password`
+  import-sqlite.js   `npm run import-sqlite`
   seed-members.js    Members from the handwritten form
 client/
   index.html
-  public/logo.png
+  public/            logo.png, icon.svg (app icon)
   src/
     App.jsx          Auth gate + routes
     pages/           Dashboard, TakeAttendance, MonthlySheet, Members, Users, Login
