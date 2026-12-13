@@ -77,6 +77,18 @@ const SCHEMA = `
     PRIMARY KEY (member_id, date)
   );
   CREATE INDEX IF NOT EXISTS attendance_date_idx ON attendance (date);
+
+  -- One row per attendance day. submitted_at NULL = still being marked (or reopened for editing).
+  CREATE TABLE IF NOT EXISTS attendance_days (
+    date         DATE PRIMARY KEY,
+    submitted_at TIMESTAMPTZ,
+    submitted_by INT REFERENCES users(id) ON DELETE SET NULL
+  );
+  -- Days recorded before submitting existed count as submitted. (Every day marked since then
+  -- already has a row, so this never touches a day that is in progress.)
+  INSERT INTO attendance_days (date, submitted_at, submitted_by)
+  SELECT DISTINCT ON (date) date, recorded_at, recorded_by FROM attendance ORDER BY date, recorded_at DESC
+  ON CONFLICT (date) DO NOTHING;
 `;
 
 // Creates tables if needed and, on an empty database, loads the members from the paper form.

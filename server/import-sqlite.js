@@ -41,7 +41,7 @@ try {
       );
     }
 
-    await c.query('TRUNCATE attendance, sessions, members, users RESTART IDENTITY CASCADE');
+    await c.query('TRUNCATE attendance, attendance_days, sessions, members, users RESTART IDENTITY CASCADE');
 
     for (const u of users) {
       await c.query(

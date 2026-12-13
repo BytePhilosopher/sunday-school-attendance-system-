@@ -9,6 +9,7 @@ import { useConfirm, useToast } from '../components/feedback.jsx';
 import EthDatePicker from '../components/EthDatePicker.jsx';
 
 const DOT = { present: 'var(--present)', absent: 'var(--absent)', late: 'var(--late)', excused: 'var(--excused)' };
+const clock = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 export default function TakeAttendance() {
   const toast = useToast();
@@ -19,12 +20,20 @@ export default function TakeAttendance() {
   const [search, setSearch] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pending, setPending] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [markedDates, setMarkedDates] = useState(new Set());
 
   const membersQ = useFetch('/api/members');
-  const marksQ = useFetch(`/api/attendance?date=${date}`);
-  const marks = marksQ.data || {};
-  const today = todayIso();
+  const dayQ = useFetch(`/api/attendance?date=${date}`);
+  const marks = dayQ.data?.marks || {};
+  const day = dayQ.data?.day || null;
+  const today = dayQ.data?.today || todayIso(); // the server's "today" wins
+
+  // What can be done on this date (the server enforces the same rules).
+  const isFuture = date > today;
+  const submitted = !!day?.submitted_at;
+  const editable = !isFuture && !submitted && (date === today || !!day);
+  const hasRecords = Object.keys(marks).length > 0;
 
   const members = useMemo(() => (membersQ.data || []).filter((m) => m.active), [membersQ.data]);
   const groups = useMemo(() => [...new Set(members.map((m) => m.group_name))], [members]);
@@ -36,6 +45,8 @@ export default function TakeAttendance() {
     return c;
   }, [inGroup, marks]);
   const markedCount = inGroup.length - counts.unmarked;
+  // Submitting needs every active member marked, whatever group is being viewed.
+  const leftToMark = members.filter((m) => !marks[m.id]).length;
 
   const visible = inGroup.filter((m) => {
     if (filter === 'unmarked' && marks[m.id]) return false;
@@ -53,10 +64,12 @@ export default function TakeAttendance() {
 
   useEffect(() => setFilter('all'), [date]);
 
+  const setMarks = (fn) => dayQ.setData((d) => ({ ...d, marks: fn({ ...(d?.marks || {}) }) }));
+
   async function save(records) {
+    if (!editable) return false;
     const before = Object.fromEntries(records.map((r) => [r.member_id, marks[r.member_id]]));
-    marksQ.setData((m) => {
-      const next = { ...(m || {}) };
+    setMarks((next) => {
       records.forEach((r) => (r.status ? (next[r.member_id] = r.status) : delete next[r.member_id]));
       return next;
     });
@@ -64,14 +77,15 @@ export default function TakeAttendance() {
     try {
       await api.put('/api/attendance', { date, records });
       setMarkedDates((s) => new Set(s).add(date));
+      if (!day) dayQ.setData((d) => ({ ...d, day: { submitted_at: null } }));
       return true;
     } catch (err) {
-      marksQ.setData((m) => {
-        const next = { ...(m || {}) };
+      setMarks((next) => {
         Object.entries(before).forEach(([id, s]) => (s ? (next[id] = s) : delete next[id]));
         return next;
       });
       toast(`አልተቀመጠም፦ ${err.message}`, 'error');
+      dayQ.reload(); // the day may have been submitted from another device
       return false;
     } finally {
       setPending((p) => p - 1);
@@ -91,7 +105,34 @@ export default function TakeAttendance() {
     if (ok && (await save(records))) toast(`${records.length} አባላት ተመዝግበዋል`);
   }
 
-  const loading = membersQ.loading || (marksQ.loading && !marksQ.data);
+  async function submit() {
+    setBusy(true);
+    try {
+      const r = await api.post(`/api/attendance/${date}/submit`);
+      dayQ.setData((d) => ({ ...d, day: r.day }));
+      toast('ክትትሉ ገብቷል');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reopen() {
+    setBusy(true);
+    try {
+      const r = await api.post(`/api/attendance/${date}/edit`);
+      dayQ.setData((d) => ({ ...d, day: r.day }));
+      toast('ማስተካከል ይችላሉ፤ ሲጨርሱ ዳግም ያስገቡ');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const loading = membersQ.loading || (dayQ.loading && !dayQ.data);
+  const showList = editable || hasRecords;
 
   return (
     <>
@@ -99,17 +140,19 @@ export default function TakeAttendance() {
         eyebrow="ክትትል መያዝ"
         title="የዕለቱ ክትትል"
         actions={
-          <>
-            <button className="btn" onClick={() => bulk('present')}>
-              ቀሪዎቹን ተገኝ አድርግ
-            </button>
-            <button className="btn" onClick={() => bulk('absent')}>
-              ቀሪዎቹን ቀሪ አድርግ
-            </button>
-          </>
+          editable && (
+            <>
+              <button className="btn" onClick={() => bulk('present')}>
+                ቀሪዎቹን ተገኝ አድርግ
+              </button>
+              <button className="btn" onClick={() => bulk('absent')}>
+                ቀሪዎቹን ቀሪ አድርግ
+              </button>
+            </>
+          )
         }
       >
-        የአባሉን ሁኔታ ይጫኑ፤ ወዲያውኑ ይቀመጣል። ዳግም መጫን ምልክቱን ያነሳል።
+        ክትትል የሚያዘው በዕለቱ ብቻ ነው። ሁሉንም አባላት ከመዘገቡ በኋላ "አስገባ" ይጫኑ።
       </PageHead>
 
       <div className="card day-card">
@@ -129,11 +172,11 @@ export default function TakeAttendance() {
                   ወደ ዛሬ
                 </button>
               )}
-              {date > today && <span className="pill pill-gold">ወደፊት ያለ ቀን</span>}
             </div>
             {pickerOpen && (
               <EthDatePicker
                 value={date}
+                max={today}
                 marked={markedDates}
                 onMonthChange={loadMarkedDates}
                 onChange={(d) => {
@@ -144,102 +187,147 @@ export default function TakeAttendance() {
               />
             )}
           </div>
-          <button className="icon-btn bordered" onClick={() => setDate(addDays(date, 1))} aria-label="የሚቀጥለው ቀን">
+          <button
+            className="icon-btn bordered"
+            onClick={() => setDate(addDays(date, 1))}
+            disabled={date >= today}
+            aria-label="የሚቀጥለው ቀን"
+          >
             <IcChevronRight size={19} />
           </button>
         </div>
 
-        <div className="day-progress">
-          <Ring value={markedCount} total={inGroup.length} color="var(--brand)" />
-          <div className="day-progress-text">
-            <b className="num">
-              {markedCount} / {inGroup.length} ተመዝግበዋል
-            </b>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              {pending > 0 ? (
-                <>
-                  <span className="save-dot saving" /> በማስቀመጥ ላይ…
-                </>
-              ) : (
-                <>
-                  <span className="save-dot" /> ሁሉም ተቀምጧል
-                </>
-              )}
-            </span>
+        {!loading && showList && (
+          <div className="day-progress">
+            <Ring value={markedCount} total={inGroup.length} color={submitted ? 'var(--present)' : 'var(--brand)'} />
+            <div className="day-progress-text">
+              <b className="num">
+                {markedCount} / {inGroup.length} ተመዝግበዋል
+              </b>
+              {submitted ? (
+                <span>
+                  ገብቷል · {clock(day.submitted_at)}
+                  {day.submitted_by_name && ` · ${day.submitted_by_name}`}
+                </span>
+              ) : editable ? (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <span className={`save-dot ${pending > 0 ? 'saving' : ''}`} />
+                  {pending > 0 ? 'በማስቀመጥ ላይ…' : 'ረቂቅ ተቀምጧል፤ ገና አልገባም'}
+                </span>
+              ) : null}
+            </div>
+            {submitted && (
+              <button className="btn" onClick={reopen} disabled={busy}>
+                አስተካክል
+              </button>
+            )}
           </div>
-        </div>
-      </div>
-
-      <div className="filters">
-        <Chip on={filter === 'all'} onClick={() => setFilter('all')} count={inGroup.length}>
-          ሁሉም
-        </Chip>
-        <Chip on={filter === 'unmarked'} onClick={() => setFilter('unmarked')} count={counts.unmarked} dot="var(--line-strong)">
-          ያልተመዘገቡ
-        </Chip>
-        {STATUSES.map((s) => (
-          <Chip key={s} on={filter === s} onClick={() => setFilter(s)} count={counts[s]} dot={DOT[s]}>
-            {STATUS[s].label}
-          </Chip>
-        ))}
-      </div>
-
-      <div className="toolbar">
-        <div className="input-icon grow">
-          <IcSearch size={17} />
-          <input className="input" type="search" placeholder="በስም ወይም በስልክ ይፈልጉ…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-        {groups.length > 1 && (
-          <select className="select" style={{ width: 'auto' }} value={group} onChange={(e) => setGroup(e.target.value)}>
-            <option value="">ሁሉም ክፍሎች</option>
-            {groups.map((g) => (
-              <option key={g}>{g}</option>
-            ))}
-          </select>
         )}
       </div>
 
-      <div className="card">
-        {loading ? (
-          <div style={{ padding: 16, display: 'grid', gap: 10 }}>
-            {Array.from({ length: 6 }, (_, i) => (
-              <Skeleton key={i} h={52} />
+      {loading ? (
+        <div className="card" style={{ padding: 16, display: 'grid', gap: 10 }}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} h={52} />
+          ))}
+        </div>
+      ) : !showList ? (
+        <div className="card">
+          {isFuture ? (
+            <Empty title="ይህ ቀን ገና አልደረሰም">ክትትል መያዝ የሚቻለው በዕለቱ ብቻ ነው።</Empty>
+          ) : (
+            <Empty title="በዚህ ቀን ክትትል አልተያዘም">ያለፈ ቀን ክትትል መጀመር አይቻልም።</Empty>
+          )}
+        </div>
+      ) : (
+        <>
+          {submitted && (
+            <div className="notice">
+              ይህ ክትትል ገብቷል፤ መቀየር አይቻልም። ለማስተካከል <b>አስተካክል</b> ይጫኑ።
+            </div>
+          )}
+
+          <div className="filters">
+            <Chip on={filter === 'all'} onClick={() => setFilter('all')} count={inGroup.length}>
+              ሁሉም
+            </Chip>
+            <Chip on={filter === 'unmarked'} onClick={() => setFilter('unmarked')} count={counts.unmarked} dot="var(--line-strong)">
+              ያልተመዘገቡ
+            </Chip>
+            {STATUSES.map((s) => (
+              <Chip key={s} on={filter === s} onClick={() => setFilter(s)} count={counts[s]} dot={DOT[s]}>
+                {STATUS[s].label}
+              </Chip>
             ))}
           </div>
-        ) : visible.length ? (
-          <ul className="roll">
-            {visible.map((m) => {
-              const st = marks[m.id];
-              return (
-                <li key={m.id} className={st ? `st-${st}` : ''}>
-                  <span className="idx">{inGroup.indexOf(m) + 1}</span>
-                  <Avatar name={m.full_name} status={st} seed={m.id} />
-                  <div style={{ minWidth: 0 }}>
-                    <div className="person-name">{m.full_name}</div>
-                    <div className="person-sub">
-                      {GENDER_LONG[m.gender]}
-                      {groups.length > 1 && ` · ${m.group_name}`}
-                    </div>
-                  </div>
-                  <div className="seg" role="group" aria-label={`${m.full_name} — ሁኔታ`}>
-                    {STATUSES.map((s) => {
-                      return (
-                        <button key={s} className={`s-${s} ${st === s ? 'on' : ''}`} aria-pressed={st === s} onClick={() => toggle(m.id, s)}>
-                          {STATUS[s].short}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <Empty title="ምንም አባል አልተገኘም">
-            {members.length ? 'ፍለጋውን ወይም ማጣሪያውን ይቀይሩ።' : 'መጀመሪያ በ"አባላት" ገጽ አባላትን ይመዝግቡ።'}
-          </Empty>
-        )}
-      </div>
+
+          <div className="toolbar">
+            <div className="input-icon grow">
+              <IcSearch size={17} />
+              <input className="input" type="search" placeholder="በስም ወይም በስልክ ይፈልጉ…" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
+            {groups.length > 1 && (
+              <select className="select" style={{ width: 'auto' }} value={group} onChange={(e) => setGroup(e.target.value)}>
+                <option value="">ሁሉም ክፍሎች</option>
+                {groups.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div className={`card ${editable ? '' : 'locked'}`}>
+            {visible.length ? (
+              <ul className="roll">
+                {visible.map((m) => {
+                  const st = marks[m.id];
+                  return (
+                    <li key={m.id} className={st ? `st-${st}` : ''}>
+                      <span className="idx">{inGroup.indexOf(m) + 1}</span>
+                      <Avatar name={m.full_name} status={st} seed={m.id} />
+                      <div style={{ minWidth: 0 }}>
+                        <div className="person-name">{m.full_name}</div>
+                        <div className="person-sub">
+                          {GENDER_LONG[m.gender]}
+                          {groups.length > 1 && ` · ${m.group_name}`}
+                        </div>
+                      </div>
+                      <div className="seg" role="group" aria-label={`${m.full_name} — ሁኔታ`}>
+                        {STATUSES.map((s) => (
+                          <button
+                            key={s}
+                            className={`s-${s} ${st === s ? 'on' : ''}`}
+                            aria-pressed={st === s}
+                            disabled={!editable}
+                            onClick={() => toggle(m.id, s)}
+                          >
+                            {STATUS[s].short}
+                          </button>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <Empty title="ምንም አባል አልተገኘም">
+                {members.length ? 'ፍለጋውን ወይም ማጣሪያውን ይቀይሩ።' : 'መጀመሪያ በ"አባላት" ገጽ አባላትን ይመዝግቡ።'}
+              </Empty>
+            )}
+          </div>
+
+          {editable && members.length > 0 && (
+            <div className="submit-bar">
+              <span className="num">
+                {leftToMark ? `${leftToMark} አባላት ገና አልተመዘገቡም` : 'ሁሉም አባላት ተመዝግበዋል'}
+              </span>
+              <button className="btn btn-primary" onClick={submit} disabled={leftToMark > 0 || pending > 0 || busy}>
+                አስገባ
+              </button>
+            </div>
+          )}
+        </>
+      )}
     </>
   );
 }

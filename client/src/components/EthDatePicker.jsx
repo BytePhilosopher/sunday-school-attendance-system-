@@ -3,7 +3,8 @@ import { IcChevronLeft, IcChevronRight } from './icons.jsx';
 import { MONTHS, WEEKDAYS_SHORT, daysInMonth, formatGreg, shiftMonth, toEth, toIso, todayIso, weekday } from '../lib/ethiopian.js';
 
 // A month-grid calendar in the Ethiopian calendar. `marked` is a Set of ISO dates with attendance recorded.
-export default function EthDatePicker({ value, onChange, onClose, marked = new Set(), onMonthChange }) {
+// `max` (ISO date) disables later days.
+export default function EthDatePicker({ value, onChange, onClose, marked = new Set(), onMonthChange, max }) {
   const ref = useRef(null);
   const sel = toEth(value);
   const [view, setView] = useState({ year: sel.year, month: sel.month });
@@ -30,7 +31,7 @@ export default function EthDatePicker({ value, onChange, onClose, marked = new S
     const iso = toIso(view.year, view.month, d);
     const cls = [iso === value && 'sel', iso === today && 'today', marked.has(iso) && 'has'].filter(Boolean).join(' ');
     cells.push(
-      <button key={iso} type="button" className={cls} onClick={() => onChange(iso)} title={formatGreg(iso)}>
+      <button key={iso} type="button" className={cls} onClick={() => onChange(iso)} title={formatGreg(iso)} disabled={!!max && iso > max}>
         {d}
       </button>
     );

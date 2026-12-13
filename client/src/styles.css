@@ -146,6 +146,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; lett
 .icon-btn:hover { background: var(--surface-2); }
 .icon-btn.bordered { border: 1px solid var(--line-strong); background: var(--surface); }
 .icon-btn.bordered:hover { background: var(--surface-2); }
+.icon-btn:disabled { opacity: 0.35; cursor: not-allowed; background: transparent; }
 
 .avatar {
   display: inline-grid; place-items: center; flex-shrink: 0;
@@ -202,6 +203,9 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; lett
 .seg button.on.s-absent { background: var(--absent); color: #fff; box-shadow: none; }
 .seg button.on.s-late { background: var(--late); color: #fff; box-shadow: none; }
 .seg button.on.s-excused { background: var(--excused); color: #fff; box-shadow: none; }
+.seg button:disabled { cursor: default; }
+.seg button:disabled:not(.on) { color: #c4c4c8; }
+.seg button:disabled:not(.on):hover { color: #c4c4c8; }
 
 /* Tables */
 .table-wrap { overflow-x: auto; }
@@ -327,6 +331,19 @@ table.table { width: 100%; border-collapse: collapse; }
 .avatar.st-late { background: var(--late-soft); color: var(--late); }
 .avatar.st-excused { background: var(--excused-soft); color: var(--excused); }
 
+.locked .roll li:hover { background: transparent; }
+
+.notice { padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-sm); background: var(--present-soft); border: 1px solid #d1fadf; color: #166534; font-size: 13.5px; }
+
+.submit-bar {
+  position: sticky; bottom: 16px; z-index: 20; margin-top: 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 10px 10px 16px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg);
+  font-size: 13.5px; color: var(--muted);
+}
+.submit-bar .btn { min-width: 120px; }
+
 /* Ethiopian date picker */
 .picker-pop {
   position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: 320px;
@@ -343,6 +360,7 @@ table.table { width: 100%; border-collapse: collapse; }
   font-weight: 500; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums;
 }
 .picker-grid button:hover { background: var(--surface-2); }
+.picker-grid button:disabled { color: #d4d4d8; cursor: not-allowed; background: transparent; }
 .picker-grid button.today { color: var(--brand); font-weight: 700; }
 .picker-grid button.sel { background: var(--brand); color: #fff; }
 .picker-grid button.has::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--gold-bright); }
@@ -485,6 +503,7 @@ table.sheet { border-collapse: separate; border-spacing: 0; font-size: 13px; wid
   .roll .idx { display: none; }
   .roll .seg { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); }
   .roll .seg button { padding: 0 4px; font-size: 12.5px; }
+  .submit-bar { bottom: calc(76px + env(safe-area-inset-bottom)); }
 
   .picker-pop { width: min(320px, calc(100vw - 32px)); }
   .month-nav strong { min-width: 110px; }

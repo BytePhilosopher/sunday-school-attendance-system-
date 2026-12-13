@@ -10,6 +10,9 @@ const PORT = Number(process.env.PORT) || 3000;
 const SESSION_DAYS = 30;
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// "Today" is decided by the server, in the school's timezone, so a wrong device clock can't change it.
+const TIME_ZONE = process.env.APP_TIMEZONE || 'Africa/Addis_Ababa';
+const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(new Date());
 const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 
 const app = express();
@@ -232,9 +235,31 @@ app.delete('/api/members/:id', requireAuth, requireAdmin, async (req, res) => {
 });
 
 // ---------- attendance ----------
+// Rules for an attendance day:
+//  - future days can't be marked;
+//  - today can be marked until it is submitted;
+//  - a submitted day (today or earlier) is locked until someone presses "edit" (reopen);
+//  - a past day that was never started can't be marked.
+async function loadDay(c, d) {
+  const { rows } = await c.query(
+    `SELECT d.submitted_at, u.full_name AS submitted_by_name
+     FROM attendance_days d LEFT JOIN users u ON u.id = d.submitted_by WHERE d.date = $1`,
+    [d]
+  );
+  return rows[0] || null;
+}
+
 app.get('/api/attendance', requireAuth, async (req, res) => {
-  const { rows } = await q('SELECT member_id, status FROM attendance WHERE date = $1', [date(req.query.date)]);
-  res.json(Object.fromEntries(rows.map((r) => [r.member_id, r.status])));
+  const d = date(req.query.date);
+  const [{ rows }, day] = await Promise.all([
+    q('SELECT member_id, status FROM attendance WHERE date = $1', [d]),
+    loadDay({ query: q }, d),
+  ]);
+  res.json({
+    today: todayIso(),
+    day,
+    marks: Object.fromEntries(rows.map((r) => [r.member_id, r.status])),
+  });
 });
 
 // Body: { date, records: [{ member_id, status }] } — a null status clears the mark.
@@ -250,6 +275,12 @@ app.put('/api/attendance', requireAuth, async (req, res) => {
     else fail(400, 'የተሳሳተ ሁኔታ');
   }
   await tx(async (c) => {
+    const today = todayIso();
+    if (d > today) fail(400, 'ወደፊት ያለ ቀን ክትትል መያዝ አይቻልም');
+    const { rows } = await c.query('SELECT submitted_at FROM attendance_days WHERE date = $1 FOR UPDATE', [d]);
+    if (rows[0]?.submitted_at) fail(409, 'ይህ ክትትል ገብቷል። ለማስተካከል መጀመሪያ "አስተካክል" ይጫኑ።');
+    if (!rows[0] && d < today) fail(400, 'ያለፈ ቀን ክትትል መጀመር አይቻልም');
+    await c.query('INSERT INTO attendance_days (date) VALUES ($1) ON CONFLICT (date) DO NOTHING', [d]);
     if (set.length)
       await c.query(
         `INSERT INTO attendance (member_id, date, status, recorded_by)
@@ -261,6 +292,33 @@ app.put('/api/attendance', requireAuth, async (req, res) => {
     if (clear.length) await c.query('DELETE FROM attendance WHERE date = $1 AND member_id = ANY($2::int[])', [d, clear]);
   });
   res.json({ ok: true });
+});
+
+// Submit a day: every active member must have a mark.
+app.post('/api/attendance/:date/submit', requireAuth, async (req, res) => {
+  const d = date(req.params.date);
+  const day = await tx(async (c) => {
+    const { rows } = await c.query('SELECT submitted_at FROM attendance_days WHERE date = $1 FOR UPDATE', [d]);
+    if (!rows[0]) fail(400, 'በዚህ ቀን ክትትል አልተያዘም');
+    if (rows[0].submitted_at) fail(409, 'ይህ ክትትል አስቀድሞ ገብቷል');
+    const { rows: missing } = await c.query(
+      `SELECT COUNT(*)::int AS n FROM members m
+       WHERE m.active AND NOT EXISTS (SELECT 1 FROM attendance a WHERE a.member_id = m.id AND a.date = $1)`,
+      [d]
+    );
+    if (missing[0].n) fail(400, `${missing[0].n} አባላት ገና አልተመዘገቡም`);
+    await c.query('UPDATE attendance_days SET submitted_at = now(), submitted_by = $2 WHERE date = $1', [d, req.user.id]);
+    return loadDay(c, d);
+  });
+  res.json({ day });
+});
+
+// Reopen a submitted day so it can be corrected; it must be submitted again afterwards.
+app.post('/api/attendance/:date/edit', requireAuth, async (req, res) => {
+  const d = date(req.params.date);
+  const r = await q('UPDATE attendance_days SET submitted_at = NULL, submitted_by = NULL WHERE date = $1 AND submitted_at IS NOT NULL', [d]);
+  if (!r.rowCount) fail(400, 'ይህ ክትትል ገና አልገባም');
+  res.json({ day: await loadDay({ query: q }, d) });
 });
 
 app.get('/api/attendance/range', requireAuth, async (req, res) => {
@@ -287,7 +345,11 @@ app.get('/api/sessions', requireAuth, async (req, res) => {
 });
 
 app.delete('/api/attendance/:date', requireAuth, requireAdmin, async (req, res) => {
-  const r = await q('DELETE FROM attendance WHERE date = $1', [date(req.params.date)]);
+  const d = date(req.params.date);
+  const r = await tx(async (c) => {
+    await c.query('DELETE FROM attendance_days WHERE date = $1', [d]);
+    return c.query('DELETE FROM attendance WHERE date = $1', [d]);
+  });
   res.json({ deleted: r.rowCount });
 });
 
