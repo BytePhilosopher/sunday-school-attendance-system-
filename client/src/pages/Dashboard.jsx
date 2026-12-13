@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BarChart3, CalendarCheck, HeartHandshake, Phone, TrendingUp, Users } from 'lucide-react';
 import { useAuth } from '../lib/auth.js';
 import { useFetch } from '../lib/hooks.js';
 import { MONTHS, WEEKDAYS, formatEth, formatGreg, toEth, todayIso, weekday } from '../lib/ethiopian.js';
@@ -25,7 +24,6 @@ export default function Dashboard() {
             <div className="hero-greg">{formatGreg(today)}</div>
             <Link to="/attendance" className="btn btn-primary">
               {todaySession ? 'የዛሬውን ክትትል ይቀጥሉ' : 'የዛሬውን ክትትል ይጀምሩ'}
-              <ArrowRight size={18} />
             </Link>
           </div>
           {todaySession && data && (
@@ -45,14 +43,14 @@ export default function Dashboard() {
       {error && <div className="form-error">{error.message}</div>}
 
       <div className="stats">
-        <Stat icon={Users} tint="brand" label="ንቁ አባላት" value={data?.members.total}
+        <Stat label="ንቁ አባላት" value={data?.members.total}
           note={data && `ወንድ ${data.members.male} · ሴት ${data.members.female}`} />
-        <Stat icon={CalendarCheck} tint="present" label="የመጨረሻው ክትትል"
+        <Stat label="የመጨረሻው ክትትል"
           value={data && (last ? `${last.present + last.late}/${last.total}` : '—')}
           note={data && (last ? formatEth(last.date) : 'እስካሁን አልተመዘገበም')} />
-        <Stat icon={TrendingUp} tint="late" label="አማካይ ተገኝነት" value={data && (avg === null ? '—' : `${avg}%`)}
+        <Stat label="አማካይ ተገኝነት" value={data && (avg === null ? '—' : `${avg}%`)}
           note={data && `ባለፉት ${data.sessions.length} ክትትሎች`} />
-        <Stat icon={HeartHandshake} tint="absent" label="መጠየቅ ያለባቸው" value={data?.atRisk.length}
+        <Stat label="መጠየቅ ያለባቸው" value={data?.atRisk.length}
           note="3 ተከታታይ ጊዜ የቀሩ" />
       </div>
 
@@ -72,7 +70,7 @@ export default function Dashboard() {
           ) : data.sessions.length ? (
             <SessionsChart sessions={data.sessions} />
           ) : (
-            <Empty icon={BarChart3} title="እስካሁን ክትትል አልተያዘም">
+            <Empty title="እስካሁን ክትትል አልተያዘም">
               የመጀመሪያውን ክትትል ሲይዙ እዚህ ይታያል።
             </Empty>
           )}
@@ -104,15 +102,14 @@ export default function Dashboard() {
                   </div>
                   {m.phone && (
                     <a className="btn btn-sm" href={`tel:${m.phone}`} title={m.phone}>
-                      <Phone size={15} />
-                      <span className="hide-sm">ደውል</span>
+                      ደውል
                     </a>
                   )}
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty icon={HeartHandshake} title="ሁሉም በመልካም ሁኔታ ላይ ናቸው">
+            <Empty title="ሁሉም በመልካም ሁኔታ ላይ ናቸው">
               ተከታታይ ሶስት ጊዜ የቀረ አባል የለም።
             </Empty>
           )}
@@ -122,23 +119,10 @@ export default function Dashboard() {
   );
 }
 
-const TINTS = {
-  brand: ['var(--brand-soft)', 'var(--brand)'],
-  present: ['var(--present-soft)', 'var(--present)'],
-  late: ['var(--late-soft)', 'var(--late)'],
-  absent: ['var(--absent-soft)', 'var(--absent)'],
-};
-
-function Stat({ icon: Icon, tint, label, value, note }) {
-  const [bg, fg] = TINTS[tint];
+function Stat({ label, value, note }) {
   return (
     <div className="card stat">
-      <div className="stat-top">
-        <span className="stat-label">{label}</span>
-        <span className="stat-icon" style={{ background: bg, color: fg }}>
-          <Icon size={19} />
-        </span>
-      </div>
+      <span className="stat-label">{label}</span>
       {value === undefined || value === null ? (
         <Skeleton h={38} w="50%" style={{ marginTop: 6 }} />
       ) : (

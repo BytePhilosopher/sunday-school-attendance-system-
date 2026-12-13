@@ -1,5 +1,4 @@
-import { Check, Clock, FileText, X } from 'lucide-react';
-import { initial, pctTone } from '../lib/constants.js';
+import { STATUS, initial, pctTone } from '../lib/constants.js';
 
 export const Logo = ({ className = '' }) => (
   <span className={`logo-ring ${className}`}>
@@ -18,15 +17,9 @@ export function Avatar({ name, size, status, seed }) {
   return <span className={`avatar ${size === 'sm' ? 'sm' : ''} ${cls}`}>{initial(name)}</span>;
 }
 
-export const STATUS_ICON = { present: Check, absent: X, late: Clock, excused: FileText };
-
-export function Mark({ status, size = 13 }) {
-  const Icon = STATUS_ICON[status];
-  return (
-    <span className={`mk mk-${status}`}>
-      <Icon size={size} strokeWidth={3} />
-    </span>
-  );
+// The same marks as the paper form: ✓ ✗ ዘ ፈ
+export function Mark({ status }) {
+  return <span className={`mk mk-${status}`}>{STATUS[status].mark}</span>;
 }
 
 export function Meter({ pct }) {
@@ -41,14 +34,9 @@ export function Meter({ pct }) {
   );
 }
 
-export function Empty({ icon: Icon, title, children }) {
+export function Empty({ title, children }) {
   return (
     <div className="empty">
-      {Icon && (
-        <span className="empty-icon">
-          <Icon size={22} />
-        </span>
-      )}
       {title && <strong>{title}</strong>}
       {children && <div>{children}</div>}
     </div>

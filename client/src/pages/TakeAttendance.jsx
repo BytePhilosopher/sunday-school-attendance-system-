@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCheck, ChevronLeft, ChevronRight, CircleCheck, LoaderCircle, Search, UserX, Users } from 'lucide-react';
+import { IcChevronLeft, IcChevronRight, IcSearch } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { useFetch, useSessionState } from '../lib/hooks.js';
 import { addDays, formatEth, formatGreg, monthRange, todayIso } from '../lib/ethiopian.js';
 import { GENDER_LONG, STATUS, STATUSES } from '../lib/constants.js';
-import { Avatar, Empty, PageHead, Ring, STATUS_ICON, Skeleton } from '../components/ui.jsx';
+import { Avatar, Empty, PageHead, Ring, Skeleton } from '../components/ui.jsx';
 import { useConfirm, useToast } from '../components/feedback.jsx';
 import EthDatePicker from '../components/EthDatePicker.jsx';
 
@@ -101,11 +101,9 @@ export default function TakeAttendance() {
         actions={
           <>
             <button className="btn" onClick={() => bulk('present')}>
-              <CheckCheck size={17} />
               ቀሪዎቹን ተገኝ አድርግ
             </button>
             <button className="btn" onClick={() => bulk('absent')}>
-              <UserX size={17} />
               ቀሪዎቹን ቀሪ አድርግ
             </button>
           </>
@@ -117,14 +115,13 @@ export default function TakeAttendance() {
       <div className="card day-card">
         <div className="day-nav">
           <button className="icon-btn bordered" onClick={() => setDate(addDays(date, -1))} aria-label="ያለፈው ቀን">
-            <ChevronLeft size={19} />
+            <IcChevronLeft size={19} />
           </button>
           <div style={{ position: 'relative' }}>
             <div className="day-title">{formatEth(date, { weekday: true })}</div>
             <div className="day-sub">
               <span>{formatGreg(date)}</span>
               <button className="btn btn-sm" onClick={() => setPickerOpen((o) => !o)}>
-                <CalendarDays size={15} />
                 ቀን ቀይር
               </button>
               {date !== today && (
@@ -148,7 +145,7 @@ export default function TakeAttendance() {
             )}
           </div>
           <button className="icon-btn bordered" onClick={() => setDate(addDays(date, 1))} aria-label="የሚቀጥለው ቀን">
-            <ChevronRight size={19} />
+            <IcChevronRight size={19} />
           </button>
         </div>
 
@@ -161,11 +158,11 @@ export default function TakeAttendance() {
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               {pending > 0 ? (
                 <>
-                  <LoaderCircle size={14} className="spin" /> በማስቀመጥ ላይ…
+                  <span className="save-dot saving" /> በማስቀመጥ ላይ…
                 </>
               ) : (
                 <>
-                  <CircleCheck size={14} color="var(--present)" /> ሁሉም ተቀምጧል
+                  <span className="save-dot" /> ሁሉም ተቀምጧል
                 </>
               )}
             </span>
@@ -189,7 +186,7 @@ export default function TakeAttendance() {
 
       <div className="toolbar">
         <div className="input-icon grow">
-          <Search size={17} />
+          <IcSearch size={17} />
           <input className="input" type="search" placeholder="በስም ወይም በስልክ ይፈልጉ…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         {groups.length > 1 && (
@@ -226,10 +223,8 @@ export default function TakeAttendance() {
                   </div>
                   <div className="seg" role="group" aria-label={`${m.full_name} — ሁኔታ`}>
                     {STATUSES.map((s) => {
-                      const Icon = STATUS_ICON[s];
                       return (
                         <button key={s} className={`s-${s} ${st === s ? 'on' : ''}`} aria-pressed={st === s} onClick={() => toggle(m.id, s)}>
-                          <Icon size={15} strokeWidth={2.5} />
                           {STATUS[s].short}
                         </button>
                       );
@@ -240,7 +235,7 @@ export default function TakeAttendance() {
             })}
           </ul>
         ) : (
-          <Empty icon={Users} title="ምንም አባል አልተገኘም">
+          <Empty title="ምንም አባል አልተገኘም">
             {members.length ? 'ፍለጋውን ወይም ማጣሪያውን ይቀይሩ።' : 'መጀመሪያ በ"አባላት" ገጽ አባላትን ይመዝግቡ።'}
           </Empty>
         )}

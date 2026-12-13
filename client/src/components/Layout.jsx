@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { ClipboardCheck, KeyRound, LayoutDashboard, LogOut, Sheet, UserCog, Users } from 'lucide-react';
+import { IcHome, IcKey, IcMembers, IcRoll, IcSheet, IcSignOut, IcUsers } from './icons.jsx';
 import { useAuth } from '../lib/auth.js';
 import { api } from '../lib/api.js';
 import { FORM_TITLE, SCHOOL, SCHOOL_SHORT } from '../lib/constants.js';
@@ -8,11 +8,11 @@ import { Avatar, Logo } from './ui.jsx';
 import PasswordModal from './PasswordModal.jsx';
 
 const NAV = [
-  { to: '/', label: 'ዋና ገጽ', short: 'ዋና', icon: LayoutDashboard, end: true },
-  { to: '/attendance', label: 'ክትትል መያዝ', short: 'ክትትል', icon: ClipboardCheck },
-  { to: '/sheet', label: 'ወርሃዊ ቅጽ', short: 'ቅጽ', icon: Sheet },
-  { to: '/members', label: 'አባላት', short: 'አባላት', icon: Users },
-  { to: '/users', label: 'ተጠቃሚዎች', short: 'ተጠቃሚ', icon: UserCog, admin: true },
+  { to: '/', label: 'ዋና ገጽ', short: 'ዋና', icon: IcHome, end: true },
+  { to: '/attendance', label: 'ክትትል መያዝ', short: 'ክትትል', icon: IcRoll },
+  { to: '/sheet', label: 'ወርሃዊ ቅጽ', short: 'ቅጽ', icon: IcSheet },
+  { to: '/members', label: 'አባላት', short: 'አባላት', icon: IcMembers },
+  { to: '/users', label: 'ተጠቃሚዎች', short: 'ተጠቃሚ', icon: IcUsers, admin: true },
 ];
 
 export default function Layout() {
@@ -38,7 +38,7 @@ export default function Layout() {
         <nav className="side-nav">
           {items.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end}>
-              <Icon size={19} strokeWidth={1.9} />
+              <Icon size={19} />
               {label}
             </NavLink>
           ))}
@@ -51,10 +51,10 @@ export default function Layout() {
               <div className="user-chip-role">{user.role === 'admin' ? 'አስተዳዳሪ' : 'መዝጋቢ'}</div>
             </div>
             <button className="icon-btn" title="የይለፍ ቃል ቀይር" onClick={() => setPwOpen(true)}>
-              <KeyRound size={17} />
+              <IcKey size={17} />
             </button>
             <button className="icon-btn" title="ውጣ" onClick={logout}>
-              <LogOut size={17} />
+              <IcSignOut size={17} />
             </button>
           </div>
         </div>
@@ -67,10 +67,10 @@ export default function Layout() {
           <small>{FORM_TITLE}</small>
         </div>
         <button className="icon-btn" title="የይለፍ ቃል ቀይር" onClick={() => setPwOpen(true)}>
-          <KeyRound size={19} />
+          <IcKey size={19} />
         </button>
         <button className="icon-btn" title="ውጣ" onClick={logout}>
-          <LogOut size={19} />
+          <IcSignOut size={19} />
         </button>
       </header>
 
@@ -81,7 +81,7 @@ export default function Layout() {
       <nav className="bottom-nav">
         {items.map(({ to, short, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end}>
-            <Icon size={21} strokeWidth={1.9} />
+            <Icon size={22} />
             {short}
           </NavLink>
         ))}

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Download, Printer, Sheet } from 'lucide-react';
+import { IcChevronLeft, IcChevronRight } from '../components/icons.jsx';
 import { useFetch, useSessionState } from '../lib/hooks.js';
 import { MONTHS, WEEKDAYS_SHORT, monthRange, shiftMonth, toEth, todayIso, weekday } from '../lib/ethiopian.js';
 import { FORM_TITLE, GENDER, SCHOOL, STATUS, STATUSES, attendancePct } from '../lib/constants.js';
@@ -79,11 +79,9 @@ export default function MonthlySheet() {
         actions={
           <>
             <button className="btn" onClick={downloadCsv} disabled={!sheet}>
-              <Download size={17} />
               Excel
             </button>
             <button className="btn btn-primary" onClick={() => window.print()}>
-              <Printer size={17} />
               አትም
             </button>
           </>
@@ -95,13 +93,13 @@ export default function MonthlySheet() {
       <div className="toolbar no-print">
         <div className="month-nav">
           <button className="icon-btn" onClick={() => update(shiftMonth(sel, -1))} aria-label="ያለፈው ወር">
-            <ChevronLeft size={18} />
+            <IcChevronLeft size={18} />
           </button>
           <strong>
             {MONTHS[sel.month - 1]} {sel.year}
           </strong>
           <button className="icon-btn" onClick={() => update(shiftMonth(sel, 1))} aria-label="የሚቀጥለው ወር">
-            <ChevronRight size={18} />
+            <IcChevronRight size={18} />
           </button>
         </div>
         <div className="seg">
@@ -139,7 +137,7 @@ export default function MonthlySheet() {
             ))}
           </div>
         ) : !sheet.rows.length ? (
-          <Empty icon={Sheet} title="ምንም አባል የለም" />
+          <Empty title="ምንም አባል የለም" />
         ) : (
           <>
             <div className="sheet-scroll">
@@ -234,7 +232,7 @@ export default function MonthlySheet() {
             <div className="sheet-legend">
               {STATUSES.map((s) => (
                 <span key={s}>
-                  <Mark status={s} size={12} />
+                  <Mark status={s} />
                   {STATUS[s].label}
                 </span>
               ))}

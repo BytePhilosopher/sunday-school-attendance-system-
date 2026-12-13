@@ -55,6 +55,7 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; lett
 .num { font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); }
 .tibeb { display: none; }
+.ic { display: block; flex-shrink: 0; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* =========================================================================
@@ -225,7 +226,6 @@ table.table { width: 100%; border-collapse: collapse; }
 .meter-value { font-weight: 600; font-size: 13.5px; min-width: 38px; }
 
 .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 44px 20px; color: var(--muted); font-size: 14px; }
-.empty-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--muted); margin-bottom: 4px; }
 .empty strong { color: var(--ink); font-size: 15px; font-weight: 600; }
 
 .skeleton { border-radius: 8px; background: linear-gradient(90deg, #f1f1ef 0%, #f8f8f7 50%, #f1f1ef 100%); background-size: 200% 100%; animation: shimmer 1.3s infinite; }
@@ -248,10 +248,7 @@ table.table { width: 100%; border-collapse: collapse; }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
 .stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 2px; }
-.stat-top { display: flex; align-items: center; justify-content: space-between; }
 .stat-label { font-size: 13px; color: var(--muted); font-weight: 500; }
-.stat-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; }
-.stat-icon svg { width: 16px; height: 16px; }
 .stat-value { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; margin-top: 8px; }
 .stat-note { font-size: 12.5px; color: var(--muted); }
 
@@ -299,6 +296,8 @@ table.table { width: 100%; border-collapse: collapse; }
 .ring-label { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
 .day-progress-text b { display: block; font-size: 14.5px; font-weight: 600; }
 .day-progress-text span { font-size: 13px; color: var(--muted); }
+.save-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--present); }
+.save-dot.saving { background: var(--late); animation: breathe 1s ease-in-out infinite; }
 
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .chip {
@@ -376,7 +375,7 @@ table.sheet { border-collapse: separate; border-spacing: 0; font-size: 13px; wid
 .sheet tbody tr:hover td { background: #fafaf9; }
 .sheet tfoot td { background: #fafaf9; font-weight: 600; font-size: 12.5px; }
 .sheet .c-total { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.mk { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; }
+.mk { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1; }
 .mk-present { background: var(--present-soft); color: var(--present); }
 .mk-absent { background: var(--absent-soft); color: var(--absent); }
 .mk-late { background: var(--late-soft); color: var(--late); }
@@ -404,15 +403,14 @@ table.sheet { border-collapse: separate; border-spacing: 0; font-size: 13px; wid
 .modal-body { padding: 16px 22px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px 18px; border-top: 1px solid var(--line); }
 .modal-foot .left { margin-right: auto; }
-.confirm-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 12px; }
 
 .toasts { position: fixed; z-index: 200; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 .toast {
   display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 10px;
   background: var(--ink); color: #fff; font-weight: 500; font-size: 14px; box-shadow: var(--shadow-lg); animation: rise 0.18s ease-out;
 }
-.toast svg { color: #4ade80; }
-.toast.error svg { color: #f87171; }
+.toast-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
+.toast.error .toast-dot { background: #f87171; }
 
 /* =========================================================================
    Login
@@ -496,7 +494,6 @@ table.sheet { border-collapse: separate; border-spacing: 0; font-size: 13px; wid
   .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
   .stat { padding: 14px; }
   .stat-value { font-size: 22px; }
-  .stat-icon { display: none; }
   .chart-plot, .chart-labels { gap: 4px; }
   .login-form { padding: 22px; }
 }
@@ -517,7 +514,6 @@ table.sheet { border-collapse: separate; border-spacing: 0; font-size: 13px; wid
   .sheet th, .sheet td { padding: 2px 3px; border-color: #999; }
   .sheet .c-name { min-width: 0; }
   .sheet .stick-1, .sheet .stick-2, .sheet thead th { position: static; box-shadow: none; }
-  .mk { width: 15px; height: 15px; border-radius: 4px; }
-  .mk svg { width: 10px; height: 10px; }
+  .mk { width: 15px; height: 15px; border-radius: 4px; font-size: 9.5px; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

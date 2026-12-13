@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Pencil, Phone, Search, Trash2, UserPlus, Users } from 'lucide-react';
+import { IcEdit, IcSearch } from '../components/icons.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.js';
 import { useFetch } from '../lib/hooks.js';
@@ -33,7 +33,6 @@ export default function Members() {
         title="የመዘምራን ዝርዝር"
         actions={
           <button className="btn btn-primary" onClick={() => setEditing({})}>
-            <UserPlus size={18} />
             አዲስ አባል መዝግብ
           </button>
         }
@@ -43,7 +42,7 @@ export default function Members() {
 
       <div className="toolbar">
         <div className="input-icon grow">
-          <Search size={17} />
+          <IcSearch size={17} />
           <input className="input" type="search" placeholder="በስም፣ በስልክ ወይም በክፍል ይፈልጉ…" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="seg">
@@ -102,8 +101,7 @@ export default function Members() {
                     </td>
                     <td className="hide-sm">
                       {m.phone ? (
-                        <a href={`tel:${m.phone}`} className="num" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <Phone size={14} />
+                        <a href={`tel:${m.phone}`} className="num">
                           {m.phone}
                         </a>
                       ) : (
@@ -118,7 +116,7 @@ export default function Members() {
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       <button className="icon-btn bordered" onClick={() => setEditing(m)} title="አስተካክል" aria-label={`${m.full_name} አስተካክል`}>
-                        <Pencil size={16} />
+                        <IcEdit size={17} />
                       </button>
                     </td>
                   </tr>
@@ -127,7 +125,7 @@ export default function Members() {
             </table>
           </div>
         ) : (
-          <Empty icon={Users} title="ምንም አባል አልተገኘም">
+          <Empty title="ምንም አባል አልተገኘም">
             {search ? 'የፍለጋ ቃሉን ይቀይሩ።' : 'አዲስ አባል ለመመዝገብ ከላይ ያለውን ቁልፍ ይጫኑ።'}
           </Empty>
         )}
@@ -203,7 +201,6 @@ function MemberForm({ member, groups, onClose, onSaved }) {
         <>
           {!isNew && user.role === 'admin' && (
             <button type="button" className="btn btn-danger left" onClick={remove}>
-              <Trash2 size={16} />
               ሰርዝ
             </button>
           )}
@@ -266,7 +263,6 @@ function MemberForm({ member, groups, onClose, onSaved }) {
         )}
         {error && (
           <div className="form-error full">
-            <AlertCircle size={16} />
             {error}
           </div>
         )}

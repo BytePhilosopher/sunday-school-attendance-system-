@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { IcClose } from './icons.jsx';
 
 // ---------- Modal ----------
 const openModals = []; // stack, so Escape only closes the top-most modal
@@ -33,7 +33,7 @@ export function Modal({ title, subtitle, onClose, children, footer, size }) {
             {subtitle && <p>{subtitle}</p>}
           </div>
           <button className="icon-btn" onClick={onClose} aria-label="ዝጋ">
-            <X size={20} />
+            <IcClose size={18} />
           </button>
         </div>
         <div className="modal-body">{children}</div>
@@ -75,7 +75,7 @@ export function FeedbackProvider({ children }) {
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.type === 'error' ? 'error' : ''}`}>
-            {t.type === 'error' ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+            <span className="toast-dot" />
             {t.message}
           </div>
         ))}
@@ -96,11 +96,6 @@ export function FeedbackProvider({ children }) {
             </>
           }
         >
-          {dialog.danger && (
-            <div className="confirm-icon" style={{ background: 'var(--absent-soft)', color: 'var(--absent)' }}>
-              <AlertTriangle size={24} />
-            </div>
-          )}
           <div style={{ color: 'var(--ink-2)' }}>{dialog.message}</div>
         </Modal>
       )}

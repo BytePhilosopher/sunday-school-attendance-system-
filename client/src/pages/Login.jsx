@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowRight } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { SCHOOL } from '../lib/constants.js';
 import { Logo } from '../components/ui.jsx';
@@ -68,13 +67,11 @@ export default function Login({ onLogin }) {
             </label>
             {error && (
               <div className="form-error">
-                <AlertCircle size={16} />
                 {error}
               </div>
             )}
             <button className="btn btn-primary btn-block" style={{ height: 48, marginTop: 4 }} disabled={busy}>
               {needsSetup ? 'መለያ ፍጠር' : 'ግባ'}
-              <ArrowRight size={18} />
             </button>
           </form>
         )}

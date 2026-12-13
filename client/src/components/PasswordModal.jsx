@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AlertCircle } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { Modal, useToast } from './feedback.jsx';
 
@@ -41,7 +40,6 @@ export default function PasswordModal({ userId, self, name, onClose }) {
         </label>
         {error && (
           <div className="form-error">
-            <AlertCircle size={16} />
             {error}
           </div>
         )}

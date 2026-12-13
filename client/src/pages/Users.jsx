@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { AlertCircle, KeyRound, Trash2, UserPlus } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.js';
 import { useFetch } from '../lib/hooks.js';
@@ -41,7 +40,6 @@ export default function Users() {
         title="ክትትል የሚይዙ ሰዎች"
         actions={
           <button className="btn btn-primary" onClick={() => setAdding(true)}>
-            <UserPlus size={18} />
             አዲስ ተጠቃሚ
           </button>
         }
@@ -84,12 +82,11 @@ export default function Users() {
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       <button className="btn btn-sm" onClick={() => setPwFor(u)}>
-                        <KeyRound size={15} />
-                        <span className="hide-sm">የይለፍ ቃል</span>
+                        የይለፍ ቃል
                       </button>{' '}
                       {u.id !== me.id && (
-                        <button className="btn btn-sm btn-danger" onClick={() => remove(u)} aria-label="ሰርዝ">
-                          <Trash2 size={15} />
+                        <button className="btn btn-sm btn-danger" onClick={() => remove(u)}>
+                          ሰርዝ
                         </button>
                       )}
                     </td>
@@ -176,7 +173,6 @@ function NewUser({ onClose, onSaved }) {
         </div>
         {error && (
           <div className="form-error full">
-            <AlertCircle size={16} />
             {error}
           </div>
         )}

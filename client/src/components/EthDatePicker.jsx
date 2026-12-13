@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { IcChevronLeft, IcChevronRight } from './icons.jsx';
 import { MONTHS, WEEKDAYS_SHORT, daysInMonth, formatGreg, shiftMonth, toEth, toIso, todayIso, weekday } from '../lib/ethiopian.js';
 
 // A month-grid calendar in the Ethiopian calendar. `marked` is a Set of ISO dates with attendance recorded.
@@ -40,13 +40,13 @@ export default function EthDatePicker({ value, onChange, onClose, marked = new S
     <div className="picker-pop" ref={ref}>
       <div className="picker-head">
         <button type="button" className="icon-btn" onClick={() => setView((v) => shiftMonth(v, -1))} aria-label="ያለፈው ወር">
-          <ChevronLeft size={18} />
+          <IcChevronLeft size={18} />
         </button>
         <strong>
           {MONTHS[view.month - 1]} {view.year}
         </strong>
         <button type="button" className="icon-btn" onClick={() => setView((v) => shiftMonth(v, 1))} aria-label="የሚቀጥለው ወር">
-          <ChevronRight size={18} />
+          <IcChevronRight size={18} />
         </button>
       </div>
       <div className="picker-grid">
