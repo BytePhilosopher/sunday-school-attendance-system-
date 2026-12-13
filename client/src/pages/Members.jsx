@@ -70,18 +70,18 @@ export default function Members() {
             <table className="table">
               <thead>
                 <tr>
-                  <th style={{ width: 48 }}>ተ.ቁ</th>
+                  <th className="hide-sm" style={{ width: 48 }}>ተ.ቁ</th>
                   <th>ስም</th>
                   <th className="hide-sm">ፆታ</th>
                   <th className="hide-sm">ስልክ</th>
                   <th>ተገኝነት</th>
-                  <th />
+                  <th className="hide-sm" />
                 </tr>
               </thead>
               <tbody>
                 {visible.map((m, i) => (
-                  <tr key={m.id} className={m.active ? '' : 'inactive'}>
-                    <td className="muted num">{i + 1}</td>
+                  <tr key={m.id} className={`tappable ${m.active ? '' : 'inactive'}`} onClick={() => setEditing(m)}>
+                    <td className="muted num hide-sm">{i + 1}</td>
                     <td>
                       <div className="person">
                         <Avatar name={m.full_name} seed={m.id} />
@@ -101,7 +101,7 @@ export default function Members() {
                     </td>
                     <td className="hide-sm">
                       {m.phone ? (
-                        <a href={`tel:${m.phone}`} className="num">
+                        <a href={`tel:${m.phone}`} className="num" onClick={(e) => e.stopPropagation()}>
                           {m.phone}
                         </a>
                       ) : (
@@ -114,8 +114,8 @@ export default function Members() {
                         {m.present + m.late} / {m.sessions} ክትትሎች
                       </div>
                     </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <button className="icon-btn bordered" onClick={() => setEditing(m)} title="አስተካክል" aria-label={`${m.full_name} አስተካክል`}>
+                    <td className="hide-sm" style={{ textAlign: 'right' }}>
+                      <button className="icon-btn bordered" onClick={(e) => { e.stopPropagation(); setEditing(m); }} title="አስተካክል" aria-label={`${m.full_name} አስተካክል`}>
                         <IcEdit size={17} />
                       </button>
                     </td>

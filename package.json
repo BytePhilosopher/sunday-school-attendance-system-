@@ -12,7 +12,8 @@
     "reset-password": "node --env-file-if-exists=.env server/reset-password.js",
     "test": "node --test \"server/**/*.test.js\"",
     "migrate": "node --env-file-if-exists=.env server/migrate.js",
-    "vercel-build": "npm run migrate && npm run build"
+    "vercel-build": "npm run migrate && npm run build",
+    "add-members": "node --env-file-if-exists=.env server/add-members.js"
   },
   "engines": {
     "node": ">=22.9.0"
