@@ -183,31 +183,31 @@ app.post('/api/setup', async (req, res) => {
 });
 
 // Brute-force protection: after 10 failed sign-ins for one username from one address, wait 15 minutes.
-const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+// Kept in the database so it also works on serverless hosts (Vercel), where memory isn't shared.
 const LOGIN_MAX_FAILS = 10;
-const loginFails = new Map(); // key -> { n, until }
-setInterval(() => {
-  const now = Date.now();
-  for (const [k, v] of loginFails) if (v.until < now) loginFails.delete(k);
-}, LOGIN_WINDOW_MS).unref();
 
 app.post('/api/login', async (req, res) => {
   const username = str(req.body.username, { required: true, name: 'የተጠቃሚ ስም' });
   const password = typeof req.body.password === 'string' ? req.body.password : '';
   const key = `${req.ip}|${username.toLowerCase()}`;
-  const entry = loginFails.get(key);
-  if (entry && entry.n >= LOGIN_MAX_FAILS && entry.until > Date.now()) {
-    const mins = Math.ceil((entry.until - Date.now()) / 60000);
-    fail(429, `ብዙ ጊዜ ተሳስተዋል። ከ${mins} ደቂቃ በኋላ እንደገና ይሞክሩ።`);
-  }
+  const { rows: fails } = await q(
+    `SELECT n, CEIL(EXTRACT(EPOCH FROM until - now()) / 60)::int AS mins FROM login_failures WHERE key = $1 AND until > now()`,
+    [key]
+  );
+  if (fails[0]?.n >= LOGIN_MAX_FAILS) fail(429, `ብዙ ጊዜ ተሳስተዋል። ከ${fails[0].mins} ደቂቃ በኋላ እንደገና ይሞክሩ።`);
   const { rows } = await q('SELECT * FROM users WHERE lower(username) = lower($1)', [username]);
   const user = rows[0];
   if (!verifyPassword(password, user?.password_hash)) {
-    const n = entry && entry.until > Date.now() ? entry.n + 1 : 1;
-    loginFails.set(key, { n, until: Date.now() + LOGIN_WINDOW_MS });
+    await q(
+      `INSERT INTO login_failures (key, n, until) VALUES ($1, 1, now() + interval '15 minutes')
+       ON CONFLICT (key) DO UPDATE SET
+         n = CASE WHEN login_failures.until > now() THEN login_failures.n + 1 ELSE 1 END,
+         until = now() + interval '15 minutes'`,
+      [key]
+    );
     fail(401, 'የተጠቃሚ ስም ወይም የይለፍ ቃል ተሳስቷል');
   }
-  loginFails.delete(key);
+  await q('DELETE FROM login_failures WHERE key = $1 OR until < now()', [key]);
   await q('DELETE FROM sessions WHERE expires_at < now()');
   await startSession(req, res, user.id);
   res.json({ user: publicUser(user) });

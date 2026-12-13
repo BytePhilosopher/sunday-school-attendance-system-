@@ -75,6 +75,13 @@ API and the web app. Database tables are created/updated automatically on start.
 | Health check   | `/api/health`                 |
 | Env vars       | `DATABASE_URL` (your Neon pooled string) |
 
+**Vercel**
+
+Everything is configured in `vercel.json`: the web app is served from Vercel's CDN, the API runs
+as one serverless function (`api/index.js`, Frankfurt region, next to Neon's `eu-central-1`), and
+database migrations run during the build. Import the repo at vercel.com/new, add the
+`DATABASE_URL` environment variable, and deploy. No other settings are needed.
+
 **Docker (Fly.io, a VPS, …)**
 
 ```bash

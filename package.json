@@ -10,7 +10,9 @@
     "start": "NODE_ENV=production node --env-file-if-exists=.env server/index.js",
     "import-sqlite": "node --no-warnings=ExperimentalWarning --env-file-if-exists=.env server/import-sqlite.js",
     "reset-password": "node --env-file-if-exists=.env server/reset-password.js",
-    "test": "node --test \"server/**/*.test.js\""
+    "test": "node --test \"server/**/*.test.js\"",
+    "migrate": "node --env-file-if-exists=.env server/migrate.js",
+    "vercel-build": "npm run migrate && npm run build"
   },
   "engines": {
     "node": ">=22.9.0"

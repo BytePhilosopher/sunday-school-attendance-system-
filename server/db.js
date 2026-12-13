@@ -11,8 +11,9 @@ pg.types.setTypeParser(1082, (v) => v);
 
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
-  max: 5,
-  idleTimeoutMillis: 30_000,
+  // Serverless (Vercel) runs many small instances: keep few, short-lived connections each.
+  max: process.env.VERCEL ? 3 : 5,
+  idleTimeoutMillis: process.env.VERCEL ? 5_000 : 30_000,
   // Neon may need a few seconds to wake a suspended compute.
   connectionTimeoutMillis: 15_000,
 });
@@ -77,6 +78,12 @@ const SCHEMA = `
     PRIMARY KEY (member_id, date)
   );
   CREATE INDEX IF NOT EXISTS attendance_date_idx ON attendance (date);
+
+  CREATE TABLE IF NOT EXISTS login_failures (
+    key   TEXT PRIMARY KEY,
+    n     INT NOT NULL,
+    until TIMESTAMPTZ NOT NULL
+  );
 
   -- One row per attendance day. submitted_at NULL = still being marked (or reopened for editing).
   CREATE TABLE IF NOT EXISTS attendance_days (
